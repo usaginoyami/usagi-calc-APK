@@ -7,6 +7,13 @@ Calculadora da suíte de apps UsagiNoYami. Kotlin + Jetpack Compose, tema vermel
 2. Aguarde o Gradle sincronizar (se pedir, aceite atualizar versões do plugin)
 3. Rode no celular ou emulador (`app`)
 
+## Versão 0.3
+- `%` como no celular: `200+10%` = 220 e `200−10%` = 180 (em × e ÷ continua ÷100)
+- Resultado em notação científica (ex.: `1E+13`) volta para a conta sem erro
+- Depois do `=`, digitar um número começa uma conta nova; operador continua a conta
+- Paisagem com teclado em toda a altura, fonte do visor automática, toque no visor copia o resultado, TalkBack nas teclas
+- APK de release menor (R8) e publicação automática pelo GitHub Actions
+
 ## Versão 0.2
 - **Histórico, tema, modo científico e graus/radianos ficam salvos** ao fechar o app (histórico guarda as últimas 100 contas, só no aparelho)
 - **FERR.** (ferramentas):
@@ -35,6 +42,13 @@ Calculadora da suíte de apps UsagiNoYami. Kotlin + Jetpack Compose, tema vermel
 
 Temas alternativos: Violeta e Ciano (botão TEMA).
 
+## Publicar o APK
+```
+git tag v0.3.0
+git push origin v0.3.0
+```
+O workflow `Release` compila e anexa `UsagiCalc-v0.3.0.apk` na aba **Releases**. Sem secrets, o APK sai assinado com a chave de debug (instala no celular, mas não vale para a Play Store). Para assinar de verdade, crie os secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`. O workflow `Build` roda os testes e compila a cada push.
+
 ## Próximos passos
 - [ ] PNG do mascote com fundo transparente (hoje é JPG)
 - [ ] Olhos do mascote acendendo ao mostrar o resultado
@@ -42,4 +56,4 @@ Temas alternativos: Violeta e Ciano (botão TEMA).
 - [ ] Fonte de traço de pincel nos títulos
 - [x] Salvar histórico e tema escolhido
 - [x] Ícone do app (adaptativo, rosto do mascote em `drawable-nodpi/ic_launcher_foreground.png` + fundo preto)
-- [ ] Gerar APK e publicar em Releases no GitHub (`usaginoyami/usagi-calc`)
+- [x] Gerar APK e publicar em Releases no GitHub (`usaginoyami/usagi-calc`) — tag `v*` dispara o workflow
