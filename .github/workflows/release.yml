@@ -1,0 +1,55 @@
+name: Release
+
+# Para publicar: git tag v0.3.0 && git push origin v0.3.0
+# O APK vai para a aba Releases do repositório.
+# Sem secrets, o APK sai assinado com a chave de debug (instala no celular, mas não serve para a Play Store).
+# Para assinar de verdade, crie os secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS e KEY_PASSWORD.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Keystore (opcional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/usagi.jks"
+            {
+              echo "USAGI_KEYSTORE_FILE=$RUNNER_TEMP/usagi.jks"
+              echo "USAGI_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "USAGI_KEY_ALIAS=$KEY_ALIAS"
+              echo "USAGI_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Gerar APK de release
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --stacktrace
+
+      - name: Publicar no GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "UsagiCalc-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "UsagiCalc-${GITHUB_REF_NAME}.apk" --generate-notes

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="usagi_background">#0B0B0D</color>
+
+    <!-- Fundo preto desde o primeiro frame: sem piscar cinza ao abrir o app. -->
+    <style name="Theme.UsagiCalc" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/usagi_background</item>
+    </style>
+</resources>
