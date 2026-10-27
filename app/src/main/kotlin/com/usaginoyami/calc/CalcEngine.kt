@@ -27,6 +27,9 @@ enum class AngleMode { DEG, RAD }
  */
 object CalcEngine {
 
+    /** Um número seguido de % (ex.: "10%"), sem mais nada no termo. */
+    private val PLAIN_PERCENT = Regex("[0-9.]+%")
+
     fun evaluate(input: String, angle: AngleMode = AngleMode.DEG): Double =
         Parser(input, angle).parse()
 
@@ -71,14 +74,20 @@ object CalcEngine {
         }
 
         // expr := term (('+' | '-') term)*
+        // "200+10%" soma 10% *de 200* (220), como nas calculadoras de celular.
+        // Em × e ÷ o % continua sendo só ÷100 ("200×10%" = 20).
         private fun expr(): Double {
             var v = term()
             while (true) {
-                v = when {
-                    eat('+') -> v + term()
-                    eat('-') -> v - term()
+                val sign = when {
+                    eat('+') -> 1.0
+                    eat('-') -> -1.0
                     else -> return v
                 }
+                val start = pos
+                val t = term()
+                val plainPercent = PLAIN_PERCENT.matches(s.substring(start, pos))
+                v += sign * (if (plainPercent) v * t else t)
             }
         }
 
@@ -154,6 +163,15 @@ object CalcEngine {
             while (pos < s.length && (s[pos].isDigit() || (s[pos] == '.' && !dot))) {
                 if (s[pos] == '.') dot = true
                 pos++
+            }
+            // Notação científica gerada por format(), ex.: 1.5E+13 ou 2E-10 (assim o resultado pode ser reaproveitado).
+            if (peek() == 'E') {
+                var p = pos + 1
+                if (s.getOrNull(p) == '+' || s.getOrNull(p) == '-') p++
+                if (s.getOrNull(p)?.isDigit() == true) {
+                    while (s.getOrNull(p)?.isDigit() == true) p++
+                    pos = p
+                }
             }
             return s.substring(start, pos).toDoubleOrNull() ?: throw CalcException("Número inválido")
         }

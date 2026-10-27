@@ -24,6 +24,23 @@ class CalcEngineTest {
         assertEquals("20", calc("200×10%"))
     }
 
+    @Test fun percentOfTheAmountWhenAddingOrSubtracting() {
+        assertEquals("220", calc("200+10%"))
+        assertEquals("180", calc("200−10%"))
+        assertEquals("165", calc("100+50%+10%"))
+        assertEquals("20", calc("200×10%"))
+        assertEquals("1000", calc("2000÷200%"))
+    }
+
+    @Test fun scientificNotationCanBeReused() {
+        assertEquals("2E+13", calc("1E+13×2"))
+        assertEquals("3E-10", calc("1.5E-10×2"))
+        // O resultado de format() sempre pode voltar para a expressão.
+        val big = CalcEngine.format(CalcEngine.evaluate("10000000000000×15"))
+        assertEquals("1.5E+14", big)
+        assertEquals("1.5E+14", calc("$big×1"))
+    }
+
     @Test fun power() {
         assertEquals("512", calc("2^3^2"))
         assertEquals("-4", calc("-2^2"))

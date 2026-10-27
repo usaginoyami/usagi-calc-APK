@@ -27,8 +27,13 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
     // Do mais longo para o mais curto: "asin(" precisa ser testado antes de "sin(".
     private val functionTokens = listOf("asin(", "acos(", "atan(", "sin(", "cos(", "tan(", "log(", "ln(", "√(")
 
+    /** true logo após "=" (ou ao reaproveitar do histórico): número novo começa outra conta. */
+    private var startsFresh = false
+
     fun input(token: String) {
         error = null
+        if (startsFresh && !InputRules.continuesResult(token)) expression = ""
+        startsFresh = false
         expression += token
         updatePreview()
     }
@@ -43,12 +48,14 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
 
     fun backspace() {
         error = null
+        startsFresh = false
         val token = functionTokens.firstOrNull { expression.endsWith(it) }
         expression = expression.dropLast(token?.length ?: 1)
         updatePreview()
     }
 
     fun clear() {
+        startsFresh = false
         expression = ""
         preview = ""
         error = null
@@ -62,6 +69,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
             while (history.size > HistoryCodec.MAX_ITEMS) history.removeAt(history.size - 1)
             store.saveHistory(history)
             expression = result
+            startsFresh = true
             preview = ""
             error = null
         } catch (e: CalcException) {
@@ -71,6 +79,7 @@ class CalcViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reuse(item: HistoryItem) {
         expression = item.result
+        startsFresh = true
         updatePreview()
     }
 
