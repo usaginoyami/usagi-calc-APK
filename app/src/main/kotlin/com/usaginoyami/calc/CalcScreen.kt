@@ -1,5 +1,7 @@
 package com.usaginoyami.calc
 
+import android.content.res.Configuration
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,7 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,6 +64,16 @@ private val scientificRows = listOf(
     listOf("asin", "acos", "atan", "!"),
 )
 
+/** Texto lido pelo TalkBack para as teclas que não são só um número. */
+private val keyDescriptions = mapOf(
+    "C" to "Limpar", "⌫" to "Apagar", "=" to "Igual", "( )" to "Parênteses", "%" to "Porcentagem",
+    "÷" to "Dividir", "×" to "Multiplicar", "−" to "Subtrair", "+" to "Somar", "." to "Vírgula",
+    "π" to "Pi", "√" to "Raiz quadrada", "^" to "Elevado a", "!" to "Fatorial",
+    "sin" to "Seno", "cos" to "Cosseno", "tan" to "Tangente",
+    "asin" to "Arco seno", "acos" to "Arco cosseno", "atan" to "Arco tangente",
+    "log" to "Logaritmo de base 10", "ln" to "Logaritmo natural",
+)
+
 private fun handleKey(vm: CalcViewModel, key: String) {
     when (key) {
         "C" -> vm.clear()
@@ -79,19 +95,46 @@ fun CalcScreen(onCyclePalette: () -> Unit, vm: CalcViewModel = viewModel()) {
         return
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(UsagiColors.Background)
-            .systemBarsPadding()
-            .padding(12.dp),
-    ) {
-        TopBar(vm, onCyclePalette, onHistory = { showHistory = true }, onTools = { showTools = true })
-        Display(vm, Modifier.weight(1f).fillMaxWidth())
-        AnimatedVisibility(visible = vm.scientific) {
-            KeyRows(scientificRows, vm)
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val onHistory = { showHistory = true }
+    val onTools = { showTools = true }
+
+    if (landscape) {
+        // Deitado: visor e barra à esquerda, teclado ocupando toda a altura à direita.
+        Row(
+            Modifier
+                .fillMaxSize()
+                .background(UsagiColors.Background)
+                .systemBarsPadding()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(0.42f).fillMaxHeight()) {
+                TopBar(vm, onCyclePalette, onHistory, onTools)
+                Display(vm, Modifier.weight(1f).fillMaxWidth())
+            }
+            KeyRows(
+                rows = if (vm.scientific) scientificRows + basicRows else basicRows,
+                vm = vm,
+                modifier = Modifier.weight(0.58f).fillMaxHeight(),
+                fillHeight = true,
+            )
         }
-        KeyRows(basicRows, vm)
+    } else {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(UsagiColors.Background)
+                .systemBarsPadding()
+                .padding(12.dp),
+        ) {
+            TopBar(vm, onCyclePalette, onHistory, onTools)
+            Display(vm, Modifier.weight(1f).fillMaxWidth())
+            AnimatedVisibility(visible = vm.scientific) {
+                KeyRows(scientificRows, vm)
+            }
+            KeyRows(basicRows, vm)
+        }
     }
 
     if (showHistory) {
@@ -110,9 +153,21 @@ private fun TopBar(vm: CalcViewModel, onCyclePalette: () -> Unit, onHistory: () 
     }
 }
 
+/** Fonte que diminui conforme a conta cresce, para não cortar o que foi digitado. */
+private fun expressionFontSize(length: Int) = when {
+    length <= 9 -> 40.sp
+    length <= 13 -> 32.sp
+    length <= 19 -> 26.sp
+    else -> 20.sp
+}
+
 @Composable
 private fun Display(vm: CalcViewModel, modifier: Modifier = Modifier) {
     val palette = LocalUsagiPalette.current
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    // O que o toque copia: o resultado (prévia) ou, se não há prévia, a própria expressão.
+    val toCopy = if (vm.error == null) vm.preview.ifEmpty { vm.expression } else ""
     Box(modifier) {
         Image(
             painter = painterResource(R.drawable.mascote_usaginoyami),
@@ -126,13 +181,18 @@ private fun Display(vm: CalcViewModel, modifier: Modifier = Modifier) {
         Column(
             Modifier
                 .align(Alignment.BottomEnd)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(enabled = toCopy.isNotEmpty()) {
+                    clipboard.setText(AnnotatedString(toCopy))
+                    Toast.makeText(context, "Copiado: $toCopy", Toast.LENGTH_SHORT).show()
+                }
                 .padding(8.dp),
             horizontalAlignment = Alignment.End,
         ) {
             Text(
                 text = vm.expression.ifEmpty { "0" },
                 color = UsagiColors.Silver,
-                fontSize = 40.sp,
+                fontSize = expressionFontSize(vm.expression.length),
                 textAlign = TextAlign.End,
                 maxLines = 3,
             )
@@ -147,16 +207,27 @@ private fun Display(vm: CalcViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun KeyRows(rows: List<List<String>>, vm: CalcViewModel) {
-    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun KeyRows(
+    rows: List<List<String>>,
+    vm: CalcViewModel,
+    modifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
+) {
+    Column(modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                if (fillHeight) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 row.forEach { key ->
                     UsagiKey(
                         label = key,
                         onClick = { handleKey(vm, key) },
                         filled = key == "=",
-                        modifier = Modifier.weight(1f).height(64.dp),
+                        description = keyDescriptions[key],
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.height(64.dp)),
                     )
                 }
             }

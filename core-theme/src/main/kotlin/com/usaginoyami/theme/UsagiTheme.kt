@@ -18,6 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,12 +72,17 @@ fun UsagiKey(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
+    description: String? = null,
 ) {
     val palette = LocalUsagiPalette.current
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier = modifier
+            .semantics {
+                role = Role.Button
+                if (description != null) contentDescription = description
+            }
             .clip(shape)
             .background(if (filled) palette.accent else UsagiColors.Surface)
             .border(1.dp, if (filled) palette.glow else palette.accent.copy(alpha = 0.55f), shape)
