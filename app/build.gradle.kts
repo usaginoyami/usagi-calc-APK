@@ -17,7 +17,7 @@ android {
     }
 
     // Assinatura de release: só usada se as variáveis USAGI_KEYSTORE_* existirem (ver release.yml).
-    // Sem elas, o APK de release sai assinado com a chave de debug (instala no celular).
+    // Sem elas, o APK de release fica sem assinatura e não deve ser publicado.
     val keystorePath: String? = System.getenv("USAGI_KEYSTORE_FILE")
     signingConfigs {
         if (keystorePath != null) {
@@ -35,7 +35,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
