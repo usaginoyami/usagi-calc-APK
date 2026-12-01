@@ -57,7 +57,8 @@ jobs:
 
       - name: Pular publicação sem keystore de produção
         if: steps.signing.outputs.signed != 'true'
-        run: echo "::notice::Release não publicado: configure os quatro segredos da keystore de produção."
+        run: |
+          echo "::notice::Release não publicado: configure os quatro segredos da keystore de produção."
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.signing.outputs.signed == 'true'
